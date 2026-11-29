@@ -2,9 +2,8 @@
 #include "../physics/ConstantesFisicas.h"
 
 ClarkKent::ClarkKent(int xInicial, int yInicial, int ancho, int alto)
-    : Personaje(static_cast<float>(xInicial), static_cast<float>(yInicial),
-                static_cast<float>(ancho), static_cast<float>(alto),
-                Fisica::VIDAS_INICIALES_CLARK, 100),
+    : Entidad(static_cast<float>(xInicial), static_cast<float>(yInicial),
+              static_cast<float>(ancho), static_cast<float>(alto)),
     posX(static_cast<float>(xInicial)),
     posY(static_cast<float>(yInicial)),
     vx(0.0f),
@@ -18,6 +17,7 @@ ClarkKent::ClarkKent(int xInicial, int yInicial, int ancho, int alto)
     esSuperman(false),
     planeando(false),
     visionRayosX(false),
+    vida(Fisica::VIDAS_INICIALES_CLARK),
     vidasMaximas(Fisica::VIDAS_INICIALES_CLARK),
     tiempoInvulnerable(0.0f) {
 }
