@@ -5,6 +5,7 @@
 #include <QTimer>
 #include <QKeyEvent>
 #include <QPaintEvent>
+#include <QPixmap>
 #include "../levels/Nivel.h"
 
 class MainWindow : public QMainWindow {
@@ -28,6 +29,21 @@ private:
     bool teclaArriba;
     bool teclaAbajo;
 
+    // Sprites y fondos del juego
+    QPixmap spriteFondoBogota;
+    QPixmap spriteFondoTeatro;
+    QPixmap spriteClarkDer;
+    QPixmap spriteClarkIzq;
+    QPixmap spriteSupermanDer;
+    QPixmap spriteSupermanIzq;
+    QPixmap spriteAgenteDer;
+    QPixmap spriteAgenteIzq;
+    QPixmap spriteCaja;
+    QPixmap spriteEscombro;
+    QPixmap spriteDocumento;
+
+    void cargarSprites();
+    QPixmap prepararSpriteTransparente(const QString &ruta);
     void limpiarTeclas();
 
 private slots:

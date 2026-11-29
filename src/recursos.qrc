@@ -1,0 +1,12 @@
+<RCC>
+    <qresource prefix="/">
+        <file>assets/agente.png</file>
+        <file>assets/caja.png</file>
+        <file>assets/clark_kent.png</file>
+        <file>assets/documento.png</file>
+        <file>assets/escombro.png</file>
+        <file>assets/fondo_bogota.png</file>
+        <file>assets/fondo_teatro_colon.png</file>
+        <file>assets/superman.png</file>
+    </qresource>
+</RCC>

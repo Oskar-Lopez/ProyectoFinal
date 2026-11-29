@@ -4,17 +4,24 @@
 
 AgenteDelOlvido::AgenteDelOlvido(float x, float y, float limMin, float limMax, bool vertical)
     : Entidad(x, y, 44.0f, 48.0f),
-      velocidadBase(Fisica::VELOCIDAD_AGENTE_PATRULLA),
-      radioVision(Fisica::RADIO_VISION_AGENTE),
-      contadorEvasiones(0),
-      estadoActual(EstadoIA::PATRULLA),
-      limiteMin(limMin),
-      limiteMax(limMax),
-      direccion(1.0f),
-      patrullaVertical(vertical) {
+    velocidadBase(Fisica::VELOCIDAD_AGENTE_PATRULLA),
+    velocidadPersecucion(Fisica::VELOCIDAD_AGENTE_PERSECUCION),
+    radioVision(Fisica::RADIO_VISION_AGENTE),
+    contadorEvasiones(0),
+    estadoActual(EstadoIA::PATRULLA),
+    limiteMin(limMin),
+    limiteMax(limMax),
+    direccion(1.0f),
+    patrullaVertical(vertical) {
     if (patrullaVertical) {
         alto = 44.0f;
     }
+}
+
+void AgenteDelOlvido::aplicarFactorDificultad(float multiplicador) {
+    velocidadBase *= multiplicador;
+    velocidadPersecucion *= multiplicador;
+    radioVision *= multiplicador;
 }
 
 void AgenteDelOlvido::actualizar() {
@@ -22,6 +29,7 @@ void AgenteDelOlvido::actualizar() {
     actuar();
 }
 
+// 1. PERCEPCIÓN: Detecta estímulos espaciales del jugador
 void AgenteDelOlvido::percibirEntorno(const ClarkKent& jugador) {
     if (jugador.estaInvulnerable() || !jugador.estaVivo()) {
         estadoActual = EstadoIA::PATRULLA;
@@ -35,18 +43,17 @@ void AgenteDelOlvido::percibirEntorno(const ClarkKent& jugador) {
 
     float distanciaX = centroJugadorX - centroAgenteX;
     float distanciaY = centroJugadorY - centroAgenteY;
+    float distanciaEuclidiana = std::sqrt((distanciaX * distanciaX) + (distanciaY * distanciaY));
 
     if (jugador.esModoTopDown()) {
-        float distanciaEuclidiana = std::sqrt((distanciaX * distanciaX) + (distanciaY * distanciaY));
         if (distanciaEuclidiana <= radioVision) {
             estadoActual = EstadoIA::PERSECUCION;
-            if (patrullaVertical) {
-                direccion = (distanciaY >= 0.0f) ? 1.0f : -1.0f;
-            } else {
-                direccion = (distanciaX >= 0.0f) ? 1.0f : -1.0f;
-            }
+            direccion = patrullaVertical ? ((distanciaY >= 0.0f) ? 1.0f : -1.0f)
+                                         : ((distanciaX >= 0.0f) ? 1.0f : -1.0f);
         } else {
-            if (estadoActual == EstadoIA::PERSECUCION) aprender();
+            if (estadoActual == EstadoIA::PERSECUCION) {
+                aprender(distanciaEuclidiana);
+            }
             estadoActual = EstadoIA::PATRULLA;
         }
         return;
@@ -60,11 +67,14 @@ void AgenteDelOlvido::percibirEntorno(const ClarkKent& jugador) {
         estadoActual = EstadoIA::PERSECUCION;
         direccion = (distanciaX >= 0.0f) ? 1.0f : -1.0f;
     } else {
-        if (estadoActual == EstadoIA::PERSECUCION) aprender();
+        if (estadoActual == EstadoIA::PERSECUCION) {
+            aprender(std::abs(distanciaX));
+        }
         estadoActual = EstadoIA::PATRULLA;
     }
 }
 
+// 2. RAZONAMIENTO: Evalúa límites de patrulla y transición de estado
 void AgenteDelOlvido::razonar() {
     if (patrullaVertical) {
         if (y <= limiteMin) {
@@ -85,10 +95,11 @@ void AgenteDelOlvido::razonar() {
     }
 }
 
+// 3. ACCIÓN: Ejecuta el desplazamiento cinemático según el estado decidido
 void AgenteDelOlvido::actuar() {
     float velocidadActual = (estadoActual == EstadoIA::PERSECUCION)
-                                ? Fisica::VELOCIDAD_AGENTE_PERSECUCION
-                                : velocidadBase;
+    ? velocidadPersecucion
+    : velocidadBase;
 
     if (patrullaVertical) {
         y += direccion * velocidadActual * Fisica::DT;
@@ -111,10 +122,16 @@ void AgenteDelOlvido::actuar() {
     }
 }
 
-void AgenteDelOlvido::aprender() {
+// 4. APRENDIZAJE: Registra evasiones pasadas y refuerza velocidad y radio de detección
+void AgenteDelOlvido::aprender(float distanciaEvadida) {
     contadorEvasiones++;
-    if (contadorEvasiones >= 3 && velocidadBase < Fisica::VELOCIDAD_AGENTE_PERSECUCION) {
-        velocidadBase += 15.0f;
+    historialDistancias.push_back(distanciaEvadida);
+
+    if (velocidadBase < velocidadPersecucion) {
+        velocidadBase += 12.0f;
+    }
+    if (radioVision < 290.0f) {
+        radioVision += 15.0f;
     }
 }
 

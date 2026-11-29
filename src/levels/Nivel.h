@@ -9,10 +9,14 @@
 #include "../entities/AgenteDelOlvido.h"
 #include "../entities/Obstaculo.h"
 
+enum class Dificultad { NORMAL, DIFICIL };
+
 class Nivel {
 private:
     int numeroNivel;
+    Dificultad dificultadActual;
     float tiempoRestante;
+    float posicionFuegoX;
     ClarkKent* jugador;
     std::vector<AgenteDelOlvido*> enemigos;
     std::vector<Obstaculo*> obstaculos;
@@ -40,9 +44,16 @@ public:
     void reiniciarNivel();
     bool avanzarSiguienteNivel();
 
+    void setDificultad(Dificultad dif) { dificultadActual = dif; }
+    Dificultad getDificultad() const { return dificultadActual; }
+    QString getNombreDificultad() const {
+        return (dificultadActual == Dificultad::DIFICIL) ? "DIFÍCIL" : "NORMAL";
+    }
+
     int getNumeroNivel() const { return numeroNivel; }
     QString getTituloNivel() const;
     int getTiempoRestante() const { return static_cast<int>(tiempoRestante); }
+    float getPosicionFuegoX() const { return posicionFuegoX; }
     int getTotalPistas() const { return totalPistas; }
     int getPistasRecogidas() const { return totalPistas - static_cast<int>(pistas.size()); }
     bool salidaAbierta() const { return pistas.isEmpty(); }

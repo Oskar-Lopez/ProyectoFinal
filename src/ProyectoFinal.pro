@@ -15,10 +15,12 @@ HEADERS += \
     ui/MainWindow.h \
     levels/Nivel.h \
     entities/Entidad.h \
-    entities/Personaje.h \
     entities/ClarkKent.h \
     entities/AgenteDelOlvido.h \
     entities/Obstaculo.h \
     entities/Escombro.h \
     entities/Caja.h \
     physics/ConstantesFisicas.h
+
+RESOURCES += \
+    recursos.qrc

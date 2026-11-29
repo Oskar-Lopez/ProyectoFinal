@@ -18,6 +18,10 @@ private:
     bool mirandoDerecha;
     bool modoTopDown;
 
+    bool esSuperman;
+    bool planeando;
+    bool visionRayosX;
+
     int vidasMaximas;
     float tiempoInvulnerable;
 
@@ -39,6 +43,10 @@ public:
     void detenerHorizontal();
     void detenerVertical();
     void saltar();
+    void transformarse();
+    void setPlaneando(bool activar);
+    void activarvisionRayosX();
+
     void recibirDanio(int cantidad = 1);
     void reiniciarPosicion(int xInicial = 120, int yInicial = 500);
 
@@ -49,6 +57,9 @@ public:
     bool estaMirandoDerecha() const;
     bool estaInvulnerable() const;
     bool estaVivo() const;
+    bool estaTransformado() const;
+    bool estaPlaneando() const;
+    bool tienevisionRayosX() const;
     int getVidas() const;
     int getVidasMaximas() const;
     int getX() const;

@@ -5,18 +5,21 @@ ClarkKent::ClarkKent(int xInicial, int yInicial, int ancho, int alto)
     : Personaje(static_cast<float>(xInicial), static_cast<float>(yInicial),
                 static_cast<float>(ancho), static_cast<float>(alto),
                 Fisica::VIDAS_INICIALES_CLARK, 100),
-      posX(static_cast<float>(xInicial)),
-      posY(static_cast<float>(yInicial)),
-      vx(0.0f),
-      vy(0.0f),
-      velocidadMovimiento(Fisica::VELOCIDAD_CLARK),
-      fuerzaSalto(Fisica::IMPULSO_SALTO_CLARK),
-      gravedad(Fisica::GRAVEDAD),
-      enSuelo(false),
-      mirandoDerecha(true),
-      modoTopDown(false),
-      vidasMaximas(Fisica::VIDAS_INICIALES_CLARK),
-      tiempoInvulnerable(0.0f) {
+    posX(static_cast<float>(xInicial)),
+    posY(static_cast<float>(yInicial)),
+    vx(0.0f),
+    vy(0.0f),
+    velocidadMovimiento(Fisica::VELOCIDAD_CLARK),
+    fuerzaSalto(Fisica::IMPULSO_SALTO_CLARK),
+    gravedad(Fisica::GRAVEDAD),
+    enSuelo(false),
+    mirandoDerecha(true),
+    modoTopDown(false),
+    esSuperman(false),
+    planeando(false),
+    visionRayosX(false),
+    vidasMaximas(Fisica::VIDAS_INICIALES_CLARK),
+    tiempoInvulnerable(0.0f) {
 }
 
 void ClarkKent::moverse() {
@@ -74,7 +77,7 @@ void ClarkKent::actualizar(int limiteAnchoPantalla, int ySuelo, const QVector<QR
         return;
     }
 
-    // --- MODO NIVEL 1 (SIDE-SCROLLER: MRU EN X + MRUA CON GRAVEDAD EN Y) ---
+    // --- MODO NIVEL 1 (SIDE-SCROLLER: MRU EN X + MRUA / PLANEO EN Y) ---
     posX += vx * Fisica::DT;
 
     if (posX < 0.0f) {
@@ -96,11 +99,20 @@ void ClarkKent::actualizar(int limiteAnchoPantalla, int ySuelo, const QVector<QR
         }
     }
 
-    float desplazamientoY = (vy * Fisica::DT) + (0.5f * gravedad * Fisica::DT * Fisica::DT);
-    vy += gravedad * Fisica::DT;
+    // Caída con resistencia del aire: y(t) = y0 + vy*t + 0.5*(g - k)*t^2 cuando Superman planea
+    float gravedadEfectiva = gravedad;
+    if (esSuperman && planeando && vy > 0.0f) {
+        gravedadEfectiva = gravedad - Fisica::RESISTENCIA_AIRE_SUPERMAN;
+    }
 
-    if (vy > Fisica::VELOCIDAD_CAIDA_MAX) {
-        vy = Fisica::VELOCIDAD_CAIDA_MAX;
+    float desplazamientoY = (vy * Fisica::DT) + (0.5f * gravedadEfectiva * Fisica::DT * Fisica::DT);
+    vy += gravedadEfectiva * Fisica::DT;
+
+    float limiteCaida = (esSuperman && planeando)
+                            ? Fisica::VELOCIDAD_PLANEO_MAX
+                            : Fisica::VELOCIDAD_CAIDA_MAX;
+    if (vy > limiteCaida) {
+        vy = limiteCaida;
     }
 
     posY += desplazamientoY;
@@ -113,6 +125,7 @@ void ClarkKent::actualizar(int limiteAnchoPantalla, int ySuelo, const QVector<QR
                 posY = static_cast<float>(plat.y()) - alto;
                 vy = 0.0f;
                 enSuelo = true;
+                planeando = false;
             } else if (vy < 0.0f) {
                 posY = static_cast<float>(plat.y() + plat.height());
                 vy = 0.0f;
@@ -126,11 +139,16 @@ void ClarkKent::actualizar(int limiteAnchoPantalla, int ySuelo, const QVector<QR
         y = posY;
         vy = 0.0f;
         enSuelo = true;
+        planeando = false;
     }
 }
 
 void ClarkKent::setModoTopDown(bool activar) {
     modoTopDown = activar;
+    esSuperman = false;
+    planeando = false;
+    visionRayosX = false;
+
     if (modoTopDown) {
         ancho = 44.0f;
         alto = 44.0f;
@@ -192,6 +210,30 @@ void ClarkKent::saltar() {
     }
 }
 
+void ClarkKent::transformarse() {
+    if (modoTopDown) {
+        return;
+    }
+    esSuperman = !esSuperman;
+    velocidadMovimiento = esSuperman ? Fisica::VELOCIDAD_SUPERMAN : Fisica::VELOCIDAD_CLARK;
+    if (vx > 0.0f) vx = velocidadMovimiento;
+    else if (vx < 0.0f) vx = -velocidadMovimiento;
+
+    if (!esSuperman) {
+        planeando = false;
+    }
+}
+
+void ClarkKent::setPlaneando(bool activar) {
+    planeando = (esSuperman && !modoTopDown && !enSuelo && activar);
+}
+
+void ClarkKent::activarvisionRayosX() {
+    if (modoTopDown) {
+        visionRayosX = !visionRayosX;
+    }
+}
+
 void ClarkKent::recibirDanio(int cantidad) {
     if (tiempoInvulnerable > 0.0f || vida <= 0) {
         return;
@@ -206,6 +248,7 @@ void ClarkKent::recibirDanio(int cantidad) {
     if (!modoTopDown) {
         vy = Fisica::IMPULSO_SALTO_DANIO;
         enSuelo = false;
+        planeando = false;
     }
 }
 
@@ -215,6 +258,10 @@ void ClarkKent::reiniciarPosicion(int xInicial, int yInicial) {
     vy = 0.0f;
     enSuelo = false;
     mirandoDerecha = true;
+    esSuperman = false;
+    planeando = false;
+    visionRayosX = false;
+    velocidadMovimiento = modoTopDown ? Fisica::VELOCIDAD_CLARK_TOPDOWN : Fisica::VELOCIDAD_CLARK;
     vida = vidasMaximas;
     tiempoInvulnerable = 0.0f;
 }
@@ -230,6 +277,9 @@ bool ClarkKent::estaEnSuelo() const { return enSuelo; }
 bool ClarkKent::estaMirandoDerecha() const { return mirandoDerecha; }
 bool ClarkKent::estaInvulnerable() const { return tiempoInvulnerable > 0.0f; }
 bool ClarkKent::estaVivo() const { return vida > 0; }
+bool ClarkKent::estaTransformado() const { return esSuperman; }
+bool ClarkKent::estaPlaneando() const { return planeando; }
+bool ClarkKent::tienevisionRayosX() const { return visionRayosX; }
 int ClarkKent::getVidas() const { return vida; }
 int ClarkKent::getVidasMaximas() const { return vidasMaximas; }
 int ClarkKent::getX() const { return static_cast<int>(x); }
