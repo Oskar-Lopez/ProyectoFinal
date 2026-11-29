@@ -22,6 +22,10 @@ El juego está inspirado en acontecimientos de la historia de Colombia. El jugad
 - Qt
 - Programación orientada a objetos.
 
+## Video 
+
+https://www.youtube.com/watch?v=UTD_p6F4TxU
+
 ## Tráiler
 
 https://www.youtube.com/watch?v=ti0C5e8lTFY
