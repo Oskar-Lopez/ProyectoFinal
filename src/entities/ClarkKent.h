@@ -1,11 +1,11 @@
 #ifndef CLARKKENT_H
 #define CLARKKENT_H
 
-#include "Personaje.h"
+#include "Entidad.h"
 #include <QRect>
 #include <QVector>
 
-class ClarkKent : public Personaje {
+class ClarkKent : public Entidad {
 private:
     float posX;
     float posY;
@@ -22,6 +22,7 @@ private:
     bool planeando;
     bool visionRayosX;
 
+    int vida;
     int vidasMaximas;
     float tiempoInvulnerable;
 
@@ -29,7 +30,7 @@ public:
     ClarkKent(int xInicial = 120, int yInicial = 500, int ancho = 46, int alto = 76);
 
     void actualizar() override;
-    void moverse() override;
+    void moverse();
     void actualizar(int limiteAnchoPantalla, int ySuelo, const QVector<QRect> &plataformas = {});
 
     void setModoTopDown(bool activar);
